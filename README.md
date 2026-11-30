@@ -57,5 +57,33 @@ required.
 ## Booking and contact
 
 The **Book** link currently takes visitors to the contact form because no
-booking URL was provided. The form opens a prefilled message in the visitor's
-email app; it does not send or store messages from the website.
+booking URL was provided. Contact form submissions are sent server-side through
+Resend to `estheraa.therapy@gmail.com`; API credentials are never included in
+the frontend.
+
+### Configure contact email delivery
+
+GitHub Pages only serves the frontend files, so the Express API must also run
+on a Node.js host for the contact form to send mail. Deploy the repository's
+`backend/` workspace as a Node service with the start command
+`npm run start --workspace=backend`. Set these environment variables on that
+backend host:
+
+- `RESEND_API_KEY`: a Resend API key, stored only as a backend secret.
+- `CONTACT_FROM_EMAIL`: a sender address verified in Resend, such as
+  `Ampoma Psychotherapy <contact@your-verified-domain.example>`.
+- `ALLOWED_ORIGINS`: `https://ampomapsychotherapy.ca` (add any other exact
+  website origins you use, separated by commas).
+- `TRUST_PROXY_HOPS`: set to `1` when the backend host places one trusted proxy
+  in front of the service; otherwise leave it at `0`.
+
+Then add a GitHub Actions repository variable named `VITE_API_BASE_URL` with
+the public backend origin only, for example `https://your-api-host.example`
+(no trailing slash and no `/api` path). The Pages workflow embeds this public
+URL in the frontend build. The Resend key stays on the backend host.
+
+For local testing, configure the same Resend variables in your shell before
+starting the backend. The API validates submissions, limits repeated posts,
+filters out a hidden anti-spam field, and returns an error if Resend rejects
+the message or is unavailable. The visitor only sees a success message after
+the email provider accepts the submission.
