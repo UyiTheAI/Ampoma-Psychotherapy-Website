@@ -417,7 +417,7 @@ function SiteHome() {
                       {isContactSubmitting ? 'Sending…' : 'Send message'} <ArrowRight size={17} aria-hidden="true" />
                     </button>
                     <p className="text-xs leading-5 text-[#70756c]" aria-live="polite" role="status" data-testid="text-contact-status">
-                      {contactNotice || 'Your message will be sent securely to Esther by email.'}
+                      {contactNotice || 'Your message will be sent to Esther by email.'}
                     </p>
                     <p className="text-xs leading-5 text-[#70756c]">
                       For privacy, keep messages general and avoid sensitive health details.
