@@ -87,3 +87,32 @@ starting the backend. The API validates submissions, limits repeated posts,
 filters out a hidden anti-spam field, and returns an error if Resend rejects
 the message or is unavailable. The visitor only sees a success message after
 the email provider accepts the submission.
+
+### Search engine setup
+
+The site allows crawling and includes a canonical URL, search metadata, basic
+organization structured data, and `frontend/public/sitemap.xml`. After these
+changes are deployed:
+
+1. Add `https://ampomapsychotherapy.ca/` to Google Search Console and complete
+   its ownership verification.
+2. Submit `https://ampomapsychotherapy.ca/sitemap.xml`.
+3. Use URL Inspection on the homepage to check indexing and request a crawl.
+
+Google controls whether and when a page is indexed or shown for a query; a
+sitemap or indexing request does not guarantee rankings.
+
+### Security notes
+
+The contact API validates inputs, restricts browser origins, limits repeated
+submissions, and sets security headers on API responses. It sends messages to
+the configured email provider and does not store form submissions in this
+application; the email provider and inbox still process and retain the
+message. The form asks visitors to keep messages general and avoid sensitive
+health details.
+
+The public frontend is served by GitHub Pages. Its current HTTP responses do
+not include several security headers (including Content-Security-Policy and
+HSTS), and those headers cannot be configured from this site's static files.
+Use a CDN or host that supports response-header rules if you need to set them
+for the public pages.

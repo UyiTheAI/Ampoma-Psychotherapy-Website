@@ -56,6 +56,9 @@ test('sends every contact field to Esther with the visitor as reply-to', async (
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { success: true });
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(providerRequests.length, 1);
   assert.deepEqual(providerRequests[0].body.to, ['estheraa.therapy@gmail.com']);
   assert.equal(providerRequests[0].body.reply_to, 'avery@example.com');

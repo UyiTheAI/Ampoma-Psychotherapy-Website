@@ -46,7 +46,7 @@ function SiteHome() {
     if (!content) return;
     document.title = `${content.businessName} | Virtual Psychotherapy in Ontario`;
     const description =
-      'Affordable, low-cost virtual psychotherapy across Ontario with Esther Amoako Ampoma. Book a free 15-minute consultation.';
+      'Low-cost virtual individual psychotherapy across Ontario with Esther Amoako Ampoma, a Registered Psychotherapist (Qualifying). Book a free 15-minute consultation.';
     const setMeta = (selector, attribute, value) => {
       let element = document.querySelector(selector);
       if (!element) {
@@ -418,6 +418,9 @@ function SiteHome() {
                     </button>
                     <p className="text-xs leading-5 text-[#70756c]" aria-live="polite" role="status" data-testid="text-contact-status">
                       {contactNotice || 'Your message will be sent securely to Esther by email.'}
+                    </p>
+                    <p className="text-xs leading-5 text-[#70756c]">
+                      For privacy, keep messages general and avoid sensitive health details.
                     </p>
                   </div>
                 </form>

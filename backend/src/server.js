@@ -5,6 +5,19 @@ import { siteContent } from '../../shared/site-content.js';
 
 const app = express();
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0));
+
+app.use((request, response, next) => {
+  response.set('X-Content-Type-Options', 'nosniff');
+  response.set('X-Frame-Options', 'DENY');
+  response.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  response.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  if (request.secure) {
+    response.set('Strict-Transport-Security', 'max-age=31536000');
+  }
+  return next();
+});
+
 app.use(express.json({ limit: '20kb' }));
 
 const defaultAllowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
