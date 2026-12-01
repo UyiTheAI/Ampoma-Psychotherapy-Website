@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Instagram, Menu, X } from 'lucide-react';
 import { siteContent as fallbackContent } from '../../shared/site-content.js';
 
 const therapyApproaches = [
@@ -18,6 +18,7 @@ function SiteHome() {
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [contactNotice, setContactNotice] = useState('');
+  const [isContactSubmitting, setIsContactSubmitting] = useState(false);
 
   const loadContent = async () => {
     if (import.meta.env.PROD) return;
@@ -45,7 +46,7 @@ function SiteHome() {
     if (!content) return;
     document.title = `${content.businessName} | Virtual Psychotherapy in Ontario`;
     const description =
-      'Affordable, low-cost virtual psychotherapy across Ontario with Esther Amoako Ampoma. Book a free 15-minute consultation.';
+      'Low-cost virtual individual psychotherapy across Ontario with Esther Amoako Ampoma, a Registered Psychotherapist (Qualifying). Book a free 15-minute consultation.';
     const setMeta = (selector, attribute, value) => {
       let element = document.querySelector(selector);
       if (!element) {
@@ -59,6 +60,35 @@ function SiteHome() {
     setMeta('meta[property="og:description"]', 'content', description);
     setMeta('meta[property="og:type"]', 'content', 'website');
   }, [content]);
+
+  const handleContactSubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+    const formDetails = Object.fromEntries(new FormData(form).entries());
+
+    setIsContactSubmitting(true);
+    setContactNotice('');
+
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formDetails),
+      });
+
+      if (!response.ok) {
+        throw new Error('Contact message could not be sent.');
+      }
+
+      form.reset();
+      setContactNotice('Your message was sent successfully. Thank you for reaching out.');
+    } catch {
+      setContactNotice(`We couldn’t send your message right now. Please try again or email Esther directly at ${content.email}.`);
+    } finally {
+      setIsContactSubmitting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -321,7 +351,7 @@ function SiteHome() {
                 </div>
                 <div className="relative mt-10 border-t border-[#ffffff25] pt-6">
                   <p className="max-w-sm text-xs leading-5 text-[#aeb2a8]">
-                    This form prepares an email in your email app. Nothing is sent from this website.
+                    Send Esther a note directly. The form will confirm whether your message was sent.
                   </p>
                 </div>
               </div>
@@ -329,19 +359,14 @@ function SiteHome() {
               <div className="min-w-0 bg-[#fbf8ef] px-6 py-9 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
                 <form
                   className="flex h-full flex-col"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const formData = new FormData(event.currentTarget);
-                    const name = String(formData.get('name') ?? '').trim();
-                    const email = String(formData.get('email') ?? '').trim();
-                    const message = String(formData.get('message') ?? '').trim();
-                    const subject = encodeURIComponent(`A message for ${content.businessName}`);
-                    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
-                    setContactNotice('Your email app should open with your message ready to send. Nothing has been sent yet.');
-                    window.location.href = `mailto:${content.email}?subject=${subject}&body=${body}`;
-                  }}
+                  onSubmit={handleContactSubmit}
+                  aria-busy={isContactSubmitting}
                   data-testid="form-contact"
                 >
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="contact-website">Leave this field empty</label>
+                    <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                  </div>
                   <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
                     <div>
                       <label htmlFor="contact-name" className="eyebrow text-[10px] text-[#4f6354]">Name</label>
@@ -385,13 +410,17 @@ function SiteHome() {
                   <div className="mt-6 flex flex-col items-start gap-4 sm:mt-7">
                     <button
                       type="submit"
-                      className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-[#285542] px-6 text-sm font-bold text-[#fbf8ef] transition hover:-translate-y-0.5 hover:bg-[#1d4433] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#285542]"
+                      disabled={isContactSubmitting}
+                      className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-[#285542] px-6 text-sm font-bold text-[#fbf8ef] transition hover:-translate-y-0.5 hover:bg-[#1d4433] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#285542] disabled:cursor-wait disabled:opacity-70"
                       data-testid="button-contact-send"
                     >
-                      Send message <ArrowRight size={17} aria-hidden="true" />
+                      {isContactSubmitting ? 'Sending…' : 'Send message'} <ArrowRight size={17} aria-hidden="true" />
                     </button>
                     <p className="text-xs leading-5 text-[#70756c]" aria-live="polite" role="status" data-testid="text-contact-status">
-                      {contactNotice || 'Selecting send opens your email app with the message prepared for you.'}
+                      {contactNotice || 'Your message will be sent to Esther by email.'}
+                    </p>
+                    <p className="text-xs leading-5 text-[#70756c]">
+                      For privacy, keep messages general and avoid sensitive health details.
                     </p>
                   </div>
                 </form>
@@ -407,6 +436,16 @@ function SiteHome() {
             <p className="font-semibold tracking-[-.02em]">Ampoma Psychotherapy</p>
             <p className="mt-1 text-xs text-[#b8cabe]">{content.serviceLine} · {content.locationNote}</p>
           </div>
+          <a
+            href="https://www.instagram.com/estheraa.therapy/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Visit Esther on Instagram"
+            className="inline-flex min-h-11 w-11 items-center justify-center rounded-full border border-[#ffffff40] text-[#e7ece2] transition hover:border-[#d9ece5] hover:bg-[#ffffff12] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d9ece5]"
+            data-testid="link-instagram"
+          >
+            <Instagram size={20} strokeWidth={1.8} aria-hidden="true" />
+          </a>
         </div>
         <div className="page-wrap mt-7 border-t border-[#ffffff24] pt-5 text-[10px] tracking-[.04em] text-[#afc1b4]">
           © {new Date().getFullYear()} {content.businessName}

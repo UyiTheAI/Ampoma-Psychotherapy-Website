@@ -57,5 +57,62 @@ required.
 ## Booking and contact
 
 The **Book** link currently takes visitors to the contact form because no
-booking URL was provided. The form opens a prefilled message in the visitor's
-email app; it does not send or store messages from the website.
+booking URL was provided. Contact form submissions are sent server-side through
+Resend to `estheraa.therapy@gmail.com`; API credentials are never included in
+the frontend.
+
+### Configure contact email delivery
+
+GitHub Pages only serves the frontend files, so the Express API must also run
+on a Node.js host for the contact form to send mail. Deploy the repository's
+`backend/` workspace as a Node service with the start command
+`npm run start --workspace=backend`. Set these environment variables on that
+backend host:
+
+- `RESEND_API_KEY`: a Resend API key, stored only as a backend secret.
+- `CONTACT_FROM_EMAIL`: a sender address verified in Resend, such as
+  `Ampoma Psychotherapy <contact@your-verified-domain.example>`.
+- `ALLOWED_ORIGINS`: `https://ampomapsychotherapy.ca` (add any other exact
+  website origins you use, separated by commas).
+- `TRUST_PROXY_HOPS`: set to `1` when the backend host places one trusted proxy
+  in front of the service; otherwise leave it at `0`.
+
+Then add a GitHub Actions repository variable named `VITE_API_BASE_URL` with
+the public backend origin only, for example `https://your-api-host.example`
+(no trailing slash and no `/api` path). The Pages workflow embeds this public
+URL in the frontend build. The Resend key stays on the backend host.
+
+For local testing, configure the same Resend variables in your shell before
+starting the backend. The API validates submissions, limits repeated posts,
+filters out a hidden anti-spam field, and returns an error if Resend rejects
+the message or is unavailable. The visitor only sees a success message after
+the email provider accepts the submission.
+
+### Search engine setup
+
+The site allows crawling and includes a canonical URL, search metadata, basic
+organization structured data, and `frontend/public/sitemap.xml`. After these
+changes are deployed:
+
+1. Add `https://ampomapsychotherapy.ca/` to Google Search Console and complete
+   its ownership verification.
+2. Submit `https://ampomapsychotherapy.ca/sitemap.xml`.
+3. Use URL Inspection on the homepage to check indexing and request a crawl.
+
+Google controls whether and when a page is indexed or shown for a query; a
+sitemap or indexing request does not guarantee rankings.
+
+### Security notes
+
+The contact API validates inputs, restricts browser origins, limits repeated
+submissions, and sets security headers on API responses. It sends messages to
+the configured email provider and does not store form submissions in this
+application; the email provider and inbox still process and retain the
+message. The form asks visitors to keep messages general and avoid sensitive
+health details.
+
+The public frontend is served by GitHub Pages. Its current HTTP responses do
+not include several security headers (including Content-Security-Policy and
+HSTS), and those headers cannot be configured from this site's static files.
+Use a CDN or host that supports response-header rules if you need to set them
+for the public pages.
