@@ -69,7 +69,7 @@
 
 @layer base {
   * { @apply border-border; }
-  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  html { scroll-behavior: smooth; scroll-padding-top: 79px; }
   body {
     @apply font-sans antialiased bg-background text-foreground;
     margin: 0;
@@ -115,7 +115,6 @@
 }
 .hero-copy { width: min(100%, 860px); min-width: 0; }
 .hero-description p { min-width: 0; overflow-wrap: break-word; }
-section[id] { scroll-margin-top: 6rem; }
 .reveal { animation: rise-in .75s cubic-bezier(.2,.75,.25,1) both; }
 .reveal-delay { animation-delay: .14s; }
 .reveal-delay-2 { animation-delay: .28s; }

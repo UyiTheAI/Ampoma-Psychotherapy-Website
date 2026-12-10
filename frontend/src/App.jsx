@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Instagram, Menu, X } from 'lucide-react';
 import { siteContent as fallbackContent } from '../../shared/site-content.js';
 
@@ -13,12 +13,68 @@ const therapyApproaches = [
 ];
 
 function SiteHome() {
+  const navRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [content, setContent] = useState(fallbackContent);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [contactNotice, setContactNotice] = useState('');
   const [isContactSubmitting, setIsContactSubmitting] = useState(false);
+
+  const scrollToSection = (sectionId, { updateHash = true, instant = false } = {}) => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior = instant || prefersReducedMotion ? 'auto' : 'smooth';
+
+    if (sectionId === 'top') {
+      window.scrollTo({ top: 0, behavior });
+    } else {
+      const target = document.getElementById(sectionId);
+      if (!target) return;
+      const navHeight = (navRef.current?.getBoundingClientRect().height ?? 78) + 1;
+      const targetTop = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - navHeight));
+      window.scrollTo({ top: targetTop, behavior });
+    }
+
+    if (updateHash) {
+      const nextHash = `#${sectionId}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+    }
+  };
+
+  const handleSectionLinkClick = (event, sectionId) => {
+    event.preventDefault();
+    if (menuOpen) {
+      setMenuOpen(false);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          scrollToSection(sectionId);
+        });
+      });
+      return;
+    }
+    scrollToSection(sectionId);
+  };
+
+  useEffect(() => {
+    const hashId = window.location.hash.replace(/^#/, '');
+    if (hashId) {
+      window.requestAnimationFrame(() => {
+        scrollToSection(hashId, { updateHash: false, instant: true });
+      });
+    }
+
+    const handleHashChange = () => {
+      const nextId = window.location.hash.replace(/^#/, '');
+      if (nextId) {
+        scrollToSection(nextId, { updateHash: false });
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   const loadContent = async () => {
     if (import.meta.env.PROD) return;
@@ -146,8 +202,8 @@ function SiteHome() {
       
 
       <header className="sticky top-0 z-40 border-b border-[#e6e1d5] bg-[#f7f5ee]/95 shadow-[0_8px_24px_rgba(35,48,39,0.04)] backdrop-blur">
-        <nav className="page-wrap flex min-h-[78px] items-center justify-between" aria-label="Main navigation">
-          <a href="#top" className="group flex items-center gap-3" data-testid="link-home">
+        <nav ref={navRef} className="page-wrap flex min-h-[78px] items-center justify-between" aria-label="Main navigation">
+          <a href="#top" onClick={(event) => handleSectionLinkClick(event, 'top')} className="group flex items-center gap-3" data-testid="link-home">
             <span className="grid h-10 w-10 place-items-center rounded-full border border-[#9bb5a6] text-sm font-semibold text-[#285542] transition group-hover:bg-[#d9ece5]">AP</span>
             <span className="min-w-0 leading-tight">
               <span className="block break-words font-semibold tracking-[-.03em] text-[#234638]">{content.businessName}</span>
@@ -156,10 +212,10 @@ function SiteHome() {
           </a>
 
           <div className="hidden items-center gap-9 text-[13px] font-medium text-[#55665a] lg:flex">
-            <a className="nav-link" href="#services" data-testid="link-nav-approach">Services</a>
-            <a className="nav-link" href="#concerns" data-testid="link-nav-concerns">Challenges</a>
-            <a className="nav-link" href="#about" data-testid="link-nav-esther">About Esther</a>
-            <a className="nav-link" href="#contact" data-testid="link-nav-contact">Contact</a>
+            <a className="nav-link" href="#services" onClick={(event) => handleSectionLinkClick(event, 'services')} data-testid="link-nav-approach">Services</a>
+            <a className="nav-link" href="#concerns" onClick={(event) => handleSectionLinkClick(event, 'concerns')} data-testid="link-nav-concerns">Challenges</a>
+            <a className="nav-link" href="#about" onClick={(event) => handleSectionLinkClick(event, 'about')} data-testid="link-nav-esther">About Esther</a>
+            <a className="nav-link" href="#contact" onClick={(event) => handleSectionLinkClick(event, 'contact')} data-testid="link-nav-contact">Contact</a>
           </div>
           <a href={consultationUrl} target="_blank" rel="noreferrer" className="hidden min-h-11 items-center gap-2 rounded-full bg-[#285542] px-5 text-[12px] font-semibold text-[#fbf8ef] transition hover:-translate-y-0.5 hover:bg-[#1d4433] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#285542] lg:inline-flex" data-testid="link-nav-consultation">
             {content.consultationLabel} <ArrowUpRight size={15} aria-hidden="true" />
@@ -178,10 +234,10 @@ function SiteHome() {
         </nav>
         {menuOpen && (
           <div id="mobile-navigation" className="page-wrap flex flex-col gap-1 border-t border-[#e6e1d5] pb-5 pt-3 lg:hidden">
-            <a onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#services" data-testid="link-mobile-approach">Services</a>
-            <a onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#concerns" data-testid="link-mobile-concerns">Challenges</a>
-            <a onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#about" data-testid="link-mobile-esther">About Esther</a>
-            <a onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#contact" data-testid="link-mobile-contact">Contact</a>
+            <a onClick={(event) => handleSectionLinkClick(event, 'services')} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#services" data-testid="link-mobile-approach">Services</a>
+            <a onClick={(event) => handleSectionLinkClick(event, 'concerns')} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#concerns" data-testid="link-mobile-concerns">Challenges</a>
+            <a onClick={(event) => handleSectionLinkClick(event, 'about')} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#about" data-testid="link-mobile-esther">About Esther</a>
+            <a onClick={(event) => handleSectionLinkClick(event, 'contact')} className="rounded-lg px-3 py-3 text-sm transition hover:bg-[#e9eee6] hover:text-[#285542] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#285542]" href="#contact" data-testid="link-mobile-contact">Contact</a>
             <a onClick={() => setMenuOpen(false)} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#285542] px-5 text-sm font-semibold text-[#fbf8ef] transition hover:bg-[#1d4433] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285542]" href={consultationUrl} data-testid="link-mobile-consultation">{content.consultationLabel} <ArrowUpRight size={15} /></a>
           </div>
         )}
@@ -206,7 +262,7 @@ function SiteHome() {
               <a href={consultationUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-13 items-center gap-3 rounded-full bg-[#285542] px-6 py-3 text-[13px] font-semibold text-[#fbf8ef] transition hover:-translate-y-0.5 hover:bg-[#1d4433] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#285542]" data-testid="link-hero-consultation">
                 {content.consultationLabel} <ArrowRight size={16} aria-hidden="true" />
               </a>
-              <a href="#services" className="inline-flex min-h-12 items-center gap-2 px-3 text-[13px] font-semibold text-[#46634f] hover:text-[#1d4433]" data-testid="link-hero-learn">
+              <a href="#services" onClick={(event) => handleSectionLinkClick(event, 'services')} className="inline-flex min-h-12 items-center gap-2 px-3 text-[13px] font-semibold text-[#46634f] hover:text-[#1d4433]" data-testid="link-hero-learn">
                 Explore services <ArrowDown size={15} aria-hidden="true" />
               </a>
             </div>
