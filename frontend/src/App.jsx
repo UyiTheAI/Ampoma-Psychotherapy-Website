@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Instagram, Menu, X } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 import { siteContent as fallbackContent } from '../../shared/site-content.js';
 
 const therapyApproaches = [
@@ -512,7 +513,12 @@ function SiteHome() {
 }
 
 function App() {
-  return <SiteHome />;
+  return (
+    <>
+      <SiteHome />
+      <Analytics />
+    </>
+  );
 }
 
 export default App;
